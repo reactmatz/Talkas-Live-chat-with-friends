@@ -48,7 +48,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [serverSettings, setServerSettings] = useState(false);
   const [connect, setConnect] = useState<"create" | "join" | null>(null);
-  const { zoom } = useSettings();
+  const { zoom, closeToTray } = useSettings();
   const [showMembers, setShowMembers] = useState(() => readFlag("talkas.members", true));
   const [voiceChat, setVoiceChat] = useState(() => readFlag("talkas.voiceChat", false));
   const toggleMembers = () => setShowMembers((v) => (writeFlag("talkas.members", !v), !v));
@@ -58,6 +58,11 @@ export default function App() {
   useEffect(() => {
     document.documentElement.style.zoom = String(zoom);
   }, [zoom]);
+
+  // Keep the main process in sync with the "close to tray" preference.
+  useEffect(() => {
+    native?.window.setCloseToTray(closeToTray);
+  }, [closeToTray]);
 
   // First launch: open on your first saved server (or a friend's), or the create/join window if you have none.
   const [booted, setBooted] = useState(false);

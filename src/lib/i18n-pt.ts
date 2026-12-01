@@ -105,6 +105,11 @@ export const ptBR: Record<string, string> = {
   "More messages on screen": "Mais mensagens na tela",
   Mute: "Silenciar",
   "Mute / deafen": "Silenciar / ensurdecer",
+  "Mute all notification sounds": "Silenciar todos os sons de notificação",
+  "Notification volume": "Volume das notificações",
+  "Keep Talkas in the tray when closed": "Manter o Talkas na bandeja ao fechar",
+  "The close button hides Talkas to the system tray instead of quitting. Click the tray icon to reopen it.":
+    "O botão de fechar esconde o Talkas na bandeja do sistema em vez de sair. Clique no ícone da bandeja para reabrir.",
   "My Server": "Meu Servidor",
   "Name color": "Cor do nome",
   "Networking and maintenance.": "Rede e manutenção.",

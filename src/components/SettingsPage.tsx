@@ -456,6 +456,24 @@ function SoundsSection() {
     <>
       <Title title={t("Sounds")} subtitle={t("Short cues played by the app.")} />
       <div className="divide-y divide-line">
+        <Switch label={t("Mute all notification sounds")} checked={st.sounds.muted} onChange={set("muted")} />
+        <div className={cx("flex items-center gap-4 py-3", st.sounds.muted && "pointer-events-none opacity-40")}>
+          <span className="w-40 shrink-0 text-sm text-fg">{t("Notification volume")}</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={Math.round(st.sounds.volume * 100)}
+            disabled={st.sounds.muted}
+            onChange={(e) => settings.update((s) => ({ sounds: { ...s.sounds, volume: Number(e.target.value) / 100 } }))}
+            onPointerUp={() => sounds.test()}
+            className="flex-1 accent-[#10b981]"
+          />
+          <span className="w-10 shrink-0 text-right text-sm tabular-nums text-fg2">{Math.round(st.sounds.volume * 100)}%</span>
+        </div>
+      </div>
+      <div className={cx("mt-1 divide-y divide-line", st.sounds.muted && "pointer-events-none opacity-40")}>
         <Switch label={t("Someone joins your voice channel")} checked={st.sounds.join} onChange={set("join")} />
         <Switch label={t("Someone leaves your voice channel")} checked={st.sounds.leave} onChange={set("leave")} />
         <Switch label={t("Mute / deafen")} checked={st.sounds.mute} onChange={set("mute")} />
@@ -495,6 +513,12 @@ function AppearanceSection() {
       <div className="mt-4 border-t border-line pt-2">
         <Switch label={t("Hide non-video participants")} hint={t("In a call, show only cameras and streams when there are any.")} checked={st.hideNonVideo} onChange={(v) => settings.update({ hideNonVideo: v })} />
         <Switch label={t("Hide my camera for me")} hint={t("Your camera isn't shown in thumbnails, only when you expand it. Friends still see it.")} checked={st.hideSelfView} onChange={(v) => settings.update({ hideSelfView: v })} />
+        <Switch
+          label={t("Keep Talkas in the tray when closed")}
+          hint={t("The close button hides Talkas to the system tray instead of quitting. Click the tray icon to reopen it.")}
+          checked={st.closeToTray}
+          onChange={(v) => settings.update({ closeToTray: v })}
+        />
       </div>
     </>
   );

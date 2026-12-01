@@ -48,6 +48,8 @@ const api = {
     minimize: () => ipcRenderer.send("window:minimize"),
     maximize: () => ipcRenderer.send("window:maximize"),
     close: () => ipcRenderer.send("window:close"),
+    quit: () => ipcRenderer.send("app:quit"),
+    setCloseToTray: (value: boolean) => ipcRenderer.send("window:closeToTray", value),
     isMaximized: () => ipcRenderer.invoke("window:isMaximized"),
     onState: (cb: (s: { maximized: boolean }) => void) => {
       const h = (_: unknown, s: { maximized: boolean }) => cb(s);

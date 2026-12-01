@@ -27,6 +27,12 @@
       "dist-electron/**",
       "package.json"
     ],
+    "extraResources": [
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      }
+    ],
     "win": {
       "target": "nsis",
       "artifactName": "Talkas-Setup-${version}.${ext}"

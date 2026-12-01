@@ -1,4 +1,4 @@
-import { app, BrowserWindow, desktopCapturer, ipcMain, session, shell } from "electron";
+import { app, BrowserWindow, desktopCapturer, ipcMain, Menu, nativeImage, session, shell, Tray } from "electron";
 import { join } from "node:path";
 import { DEFAULT_PORT } from "../shared/protocol";
 import { BeaconPublisher, lookupBeacon } from "./beacon";
@@ -19,6 +19,10 @@ let win: BrowserWindow | null = null;
 const updater = new Updater(() => win);
 let pendingSourceId: string | null = null; // chosen in the renderer's screen picker
 let pendingAudio = false;
+let tray: Tray | null = null;
+let isQuitting = false; // set when the user really quits (tray menu / app quit), so close can tell them apart
+let closeToTray = true; // X hides to the tray instead of quitting; kept in sync with the renderer setting
+let trayBalloonShown = false;
 
 // Media pipeline tuning for low-latency screen sharing.
 app.commandLine.appendSwitch("enable-features", "WebRtcAllowInputVolumeAdjustment,WebRTCPipeWireCapturer");
@@ -47,8 +51,20 @@ function createWindow() {
     },
   });
   win.once("ready-to-show", () => win?.show());
-  // Pop-out windows belong to the main window: closing Talkas closes them too.
-  win.on("close", () => BrowserWindow.getAllWindows().forEach((w) => w !== win && w.destroy()));
+  // Closing the window hides Talkas to the tray (Discord-style) rather than quitting, unless the
+  // user chose to quit (tray menu) or turned the behavior off. A real close takes the pop-outs with it.
+  win.on("close", (e) => {
+    if (!isQuitting && closeToTray) {
+      e.preventDefault();
+      win?.hide();
+      if (process.platform === "win32" && !trayBalloonShown) {
+        trayBalloonShown = true;
+        tray?.displayBalloon({ title: "Talkas", content: "Still running in the tray. Click the icon to reopen." });
+      }
+      return;
+    }
+    BrowserWindow.getAllWindows().forEach((w) => w !== win && w.destroy());
+  });
   win.on("maximize", () => win?.webContents.send("window:state", { maximized: true }));
   win.on("unmaximize", () => win?.webContents.send("window:state", { maximized: false }));
   win.webContents.setWindowOpenHandler(({ url, frameName }) => {
@@ -73,6 +89,45 @@ function createWindow() {
 
   if (app.isPackaged) void win.loadFile(join(__dirname, "../../dist/index.html"));
   else void win.loadURL(DEV_URL);
+}
+
+/** Bring Talkas back from the tray (or re-create the window if it was ever destroyed). */
+function showWindow() {
+  if (!win || win.isDestroyed()) {
+    createWindow();
+    return;
+  }
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function trayIconPath() {
+  // build/ ships into resources/ via electron-builder extraResources; dev reads it straight from the repo.
+  return app.isPackaged ? join(process.resourcesPath, "icon.png") : join(__dirname, "../../build/icon.png");
+}
+
+function createTray() {
+  if (tray) return;
+  let image = nativeImage.createFromPath(trayIconPath());
+  if (!image.isEmpty()) image = image.resize({ width: 16, height: 16 });
+  tray = new Tray(image.isEmpty() ? nativeImage.createEmpty() : image);
+  tray.setToolTip("Talkas");
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: "Open Talkas", click: showWindow },
+      { type: "separator" },
+      {
+        label: "Quit Talkas",
+        click: () => {
+          isQuitting = true;
+          app.quit();
+        },
+      },
+    ]),
+  );
+  tray.on("click", showWindow);
+  tray.on("double-click", showWindow);
 }
 
 function setupPermissions() {
@@ -177,6 +232,11 @@ function setupIpc() {
   ipcMain.on("window:maximize", () => (win?.isMaximized() ? win.unmaximize() : win?.maximize()));
   ipcMain.handle("window:isMaximized", () => win?.isMaximized() ?? false);
   ipcMain.on("window:close", () => win?.close());
+  ipcMain.on("window:closeToTray", (_e, value: boolean) => (closeToTray = !!value));
+  ipcMain.on("app:quit", () => {
+    isQuitting = true;
+    app.quit();
+  });
 
   ipcMain.handle("update:state", () => updater.state);
   ipcMain.handle("update:check", () => updater.check());
@@ -184,21 +244,26 @@ function setupIpc() {
   ipcMain.on("update:install", () => updater.install());
 }
 
-app.on("second-instance", () => {
-  if (win?.isMinimized()) win.restore();
-  win?.focus();
-});
+app.on("second-instance", showWindow);
+app.on("activate", showWindow); // macOS dock click
 
 app.whenReady().then(() => {
   setupPermissions();
   setupIpc();
   createWindow();
+  createTray();
   // Quiet check a few seconds after start; the title bar shows a button only if there is something new.
   setTimeout(() => void updater.check(), 8_000);
 });
 
 app.on("before-quit", () => {
+  isQuitting = true;
   tunnel.stop();
   void signaling.stop();
 });
+// With close-to-tray the window is only hidden, so this fires solely on a real quit.
 app.on("window-all-closed", () => app.quit());
+app.on("quit", () => {
+  tray?.destroy();
+  tray = null;
+});

@@ -72,7 +72,15 @@ interface NativeApi {
   };
   screen: { sources(): Promise<ScreenSource[]>; select(id: string, audio: boolean): Promise<void> };
   update: { state(): Promise<UpdateState>; check(): Promise<UpdateState>; download(): Promise<void>; install(): void; onState(cb: (s: UpdateState) => void): () => void };
-  window: { minimize(): void; maximize(): void; close(): void; isMaximized(): Promise<boolean>; onState(cb: (s: { maximized: boolean }) => void): () => void };
+  window: {
+    minimize(): void;
+    maximize(): void;
+    close(): void;
+    quit(): void;
+    setCloseToTray(value: boolean): void;
+    isMaximized(): Promise<boolean>;
+    onState(cb: (s: { maximized: boolean }) => void): () => void;
+  };
 }
 
 declare global {

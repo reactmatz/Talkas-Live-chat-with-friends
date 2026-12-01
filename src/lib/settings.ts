@@ -24,12 +24,20 @@ export interface Settings {
   gateDb: number;
   defaultPreset: string;
   // sounds
-  sounds: { join: boolean; leave: boolean; mute: boolean; message: boolean };
+  sounds: {
+    join: boolean;
+    leave: boolean;
+    mute: boolean;
+    message: boolean;
+    muted: boolean; // master mute for all notification cues
+    volume: number; // 0..1 master volume for notification cues
+  };
   // appearance
   zoom: number; // 0.8 .. 1.3
   compactChat: boolean;
   hideNonVideo: boolean;
   hideSelfView: boolean; // don't show my own camera in thumbnails (only when expanded)
+  closeToTray: boolean; // X sends the app to the tray instead of quitting (Discord-style)
   // advanced / hosting
   publicStun: boolean;
   // per member (keyed by display name, ids change every session)
@@ -50,11 +58,12 @@ const defaults: Settings = {
   gate: true,
   gateDb: -50,
   defaultPreset: "1080p60",
-  sounds: { join: true, leave: true, mute: true, message: false },
+  sounds: { join: true, leave: true, mute: true, message: true, muted: false, volume: 0.8 },
   zoom: 1,
   compactChat: false,
   hideNonVideo: false,
   hideSelfView: false,
+  closeToTray: true,
   publicStun: true,
   peers: {},
 };
